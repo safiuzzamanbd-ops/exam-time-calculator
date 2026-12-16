@@ -1,0 +1,6 @@
+{
+  "name": "Exam Time Calculator",
+  "description": "Offline-capable, mobile-first Exam Time Calculator with live countdowns, duration/question/marks calculators, live exam timer, schedules, and history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

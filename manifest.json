@@ -1,0 +1,17 @@
+{
+  "name": "Exam Time Calculator",
+  "short_name": "Exam Timer",
+  "description": "Offline-first Exam Time Calculator with live countdowns, duration/question/marks calculators, live exam timer, and schedules.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B1F44",
+  "theme_color": "#0B1F44",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

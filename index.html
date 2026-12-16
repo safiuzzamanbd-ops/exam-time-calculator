@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Exam Time Calculator</title>
+    <meta
+      name="description"
+      content="Offline-capable, mobile-first Exam Time Calculator with live countdowns, duration/question/marks calculators, live exam timer, schedules, and history."
+    />
+    <meta property="og:title" content="Exam Time Calculator" />
+    <meta
+      property="og:description"
+      content="Offline-capable, mobile-first Exam Time Calculator with live countdowns, duration/question/marks calculators, live exam timer, schedules, and history."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0B1F44" id="meta-theme-color" />
+    <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg" />
+    <link rel="manifest" href="./manifest.json" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('etc_settings_v1');
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && parsed.theme === 'dark') {
+              document.documentElement.classList.add('dark');
+              var meta = document.getElementById('meta-theme-color');
+              if (meta) meta.setAttribute('content', '#060F20');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top App Bar -->
+      <header class="top-bar">
+        <div class="top-bar-inner">
+          <div class="brand-lockup">
+            <img src="./assets/app-icon.svg" alt="Exam Time Calculator icon" class="brand-icon" width="28" height="28" />
+            <span class="brand-title">Exam Time Calculator</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-top-add-exam">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Add Exam</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- In-App Notification / Reminder Toast Banner -->
+      <div id="in-app-alert-region" class="alert-region" aria-live="polite"></div>
+
+      <!-- Main Content Views -->
+      <main class="main-content" id="main-content">
+        <!-- VIEW 1: HOME / EXAM COUNTDOWN -->
+        <section id="view-home" class="app-view is-active" aria-labelledby="heading-home">
+          <h1 id="heading-home" class="sr-only">Exam Countdown Dashboard</h1>
+
+          <!-- Hero Countdown Card -->
+          <article class="hero-card" id="hero-countdown-card">
+            <div class="hero-top-row">
+              <div class="hero-meta-line" id="hero-timezone-line">Local Time · Detecting timezone...</div>
+              <div class="hero-clock-live tabular-nums" id="hero-live-clock">--:--:--</div>
+            </div>
+
+            <div id="hero-active-exam-content">
+              <div class="hero-exam-header">
+                <span class="hero-kicker" id="hero-status-label">Next Scheduled Exam</span>
+                <h2 class="hero-exam-title" id="hero-exam-name">No Exam Scheduled</h2>
+                <p class="hero-exam-schedule tabular-nums" id="hero-exam-datetime">
+                  Add your upcoming exam to start the live countdown.
+                </p>
+              </div>
+
+              <div class="countdown-grid" id="hero-countdown-grid" aria-label="Live countdown">
+                <div class="countdown-unit">
+                  <span class="countdown-value tabular-nums" id="cd-days">00</span>
+                  <span class="countdown-label">Days</span>
+                </div>
+                <div class="countdown-unit">
+                  <span class="countdown-value tabular-nums" id="cd-hours">00</span>
+                  <span class="countdown-label">Hours</span>
+                </div>
+                <div class="countdown-unit">
+                  <span class="countdown-value tabular-nums" id="cd-minutes">00</span>
+                  <span class="countdown-label">Minutes</span>
+                </div>
+                <div class="countdown-unit">
+                  <span class="countdown-value tabular-nums" id="cd-seconds">00</span>
+                  <span class="countdown-label">Seconds</span>
+                </div>
+              </div>
+
+              <div class="hero-progress-wrap is-hidden" id="hero-inprogress-bar-wrap">
+                <div class="hero-progress-meta">
+                  <span id="hero-progress-text">Exam in progress</span>
+                  <span class="tabular-nums" id="hero-progress-percent">0%</span>
+                </div>
+                <div class="progress-track progress-track-hero">
+                  <div class="progress-fill progress-fill-hero" id="hero-progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="hero-actions" id="hero-actions">
+                <button type="button" class="btn btn-hero-primary" id="btn-hero-primary">
+                  Schedule Exam
+                </button>
+                <button type="button" class="btn btn-hero-secondary is-hidden" id="btn-hero-timer">
+                  Open Live Timer
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Dashboard Summary Strip -->
+          <section class="summary-grid" aria-label="Schedule summary">
+            <div class="card stat-card">
+              <span class="stat-label">Upcoming Exams</span>
+              <strong class="stat-value tabular-nums" id="stat-upcoming-count">0</strong>
+              <span class="stat-sub" id="stat-next-finish">No finish time yet</span>
+            </div>
+            <div class="card stat-card">
+              <span class="stat-label">Completed Exams</span>
+              <strong class="stat-value tabular-nums" id="stat-completed-count">0</strong>
+              <span class="stat-sub">Saved offline on device</span>
+            </div>
+          </section>
+
+          <!-- Quick Tools & Upcoming Preview -->
+          <div class="dashboard-split">
+            <section class="card section-card">
+              <div class="section-header">
+                <h2 class="section-title">Upcoming Schedule</h2>
+                <button type="button" class="text-link-btn" data-nav-target="exams">View All</button>
+              </div>
+              <div id="home-upcoming-list" class="exam-list"></div>
+            </section>
+
+            <section class="card section-card">
+              <div class="section-header">
+                <h2 class="section-title">Quick Calculators & Timer</h2>
+              </div>
+              <div class="quick-tool-list">
+                <button type="button" class="quick-tool-row" data-nav-target="calculators" data-calc-tab="duration">
+                  <div class="quick-tool-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </div>
+                  <div class="quick-tool-copy">
+                    <strong>Exam Finish Time</strong>
+                    <span>Calculate end time &amp; midnight crossover</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-tool-row" data-nav-target="calculators" data-calc-tab="question">
+                  <div class="quick-tool-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M9 11l3 3L22 4" />
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                    </svg>
+                  </div>
+                  <div class="quick-tool-copy">
+                    <strong>Time Per Question</strong>
+                    <span>Minutes and seconds per question</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-tool-row" data-nav-target="calculators" data-calc-tab="marks">
+                  <div class="quick-tool-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 20V10M18 20V4M6 20v-4" />
+                    </svg>
+                  </div>
+                  <div class="quick-tool-copy">
+                    <strong>Time Per Mark</strong>
+                    <span>Decimal pacing for total exam marks</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="quick-tool-row" data-nav-target="timer">
+                  <div class="quick-tool-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+                    </svg>
+                  </div>
+                  <div class="quick-tool-copy">
+                    <strong>Live Exam Timer</strong>
+                    <span>15m, 10m &amp; 5m visual alerts with elapsed tracking</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- VIEW 2: EXAM CALCULATORS -->
+        <section id="view-calculators" class="app-view" aria-labelledby="heading-calculators">
+          <div class="view-intro">
+            <h1 id="heading-calculators" class="page-title">Exam Calculators</h1>
+            <p class="page-subtitle">Accurate finishing times, question pacing, and mark allocation.</p>
+          </div>
+
+          <!-- Calculator Switcher (Mobile & Desktop Filter) -->
+          <div class="segmented-control" role="tablist" aria-label="Calculator type">
+            <button type="button" class="segmented-btn is-active" role="tab" aria-selected="true" data-calc-filter="all">All Tools</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-calc-filter="duration">Finish Time</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-calc-filter="question">Per Question</button>
+            <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-calc-filter="marks">Per Mark</button>
+          </div>
+
+          <div class="calculators-grid" id="calculators-grid">
+            <!-- Calculator 1: Exam Duration Calculator -->
+            <article class="card calc-card" data-calc-panel="duration">
+              <div class="calc-card-header">
+                <h2 class="section-title">Exam Duration &amp; Finish Time</h2>
+                <p class="calc-desc">Compute exact finishing time, including exams crossing midnight.</p>
+              </div>
+              <form id="form-calc-duration" class="calc-form" novalidate>
+                <div class="form-group">
+                  <label for="calc-start-time" class="form-label">Exam Starting Time</label>
+                  <input type="time" id="calc-start-time" class="form-input tabular-nums" value="09:00" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="calc-dur-hours" class="form-label">Duration (Hours)</label>
+                    <input type="number" id="calc-dur-hours" class="form-input tabular-nums" min="0" max="72" step="1" value="3" inputmode="numeric" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-dur-minutes" class="form-label">Duration (Minutes)</label>
+                    <input type="number" id="calc-dur-minutes" class="form-input tabular-nums" min="0" max="59" step="1" value="0" inputmode="numeric" required />
+                  </div>
+                </div>
+                <p class="form-error" id="err-calc-duration" role="alert"></p>
+                <button type="submit" class="btn btn-primary btn-block">Calculate Finish Time</button>
+              </form>
+
+              <div class="calc-result-box" id="res-calc-duration" aria-live="polite">
+                <div class="result-primary-row">
+                  <span class="result-label">Finishing Time</span>
+                  <strong class="result-value tabular-nums" id="out-finish-time">12:00 PM</strong>
+                </div>
+                <div class="result-meta-row" id="out-finish-meta">
+                  Total duration: 3h 0m (180 min) · Same day
+                </div>
+              </div>
+            </article>
+
+            <!-- Calculator 2: Question Time Calculator -->
+            <article class="card calc-card" data-calc-panel="question">
+              <div class="calc-card-header">
+                <h2 class="section-title">Question Time Calculator</h2>
+                <p class="calc-desc">Find exact minutes and seconds available for every question.</p>
+              </div>
+              <form id="form-calc-question" class="calc-form" novalidate>
+                <div class="form-group">
+                  <label for="calc-q-count" class="form-label">Total Number of Questions</label>
+                  <input type="number" id="calc-q-count" class="form-input tabular-nums" min="1" max="10000" step="1" value="60" inputmode="numeric" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="calc-q-hours" class="form-label">Exam Hours</label>
+                    <input type="number" id="calc-q-hours" class="form-input tabular-nums" min="0" max="72" step="1" value="1" inputmode="numeric" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-q-minutes" class="form-label">Exam Minutes</label>
+                    <input type="number" id="calc-q-minutes" class="form-input tabular-nums" min="0" max="59" step="1" value="30" inputmode="numeric" required />
+                  </div>
+                </div>
+                <p class="form-error" id="err-calc-question" role="alert"></p>
+                <button type="submit" class="btn btn-primary btn-block">Calculate Time Per Question</button>
+              </form>
+
+              <div class="calc-result-box" id="res-calc-question" aria-live="polite">
+                <div class="result-primary-row">
+                  <span class="result-label">Time Per Question</span>
+                  <strong class="result-value tabular-nums" id="out-q-time">1 min 30 sec</strong>
+                </div>
+                <div class="result-meta-row tabular-nums" id="out-q-meta">
+                  90.0 sec/question · 40.0 questions/hour
+                </div>
+              </div>
+            </article>
+
+            <!-- Calculator 3: Marks Time Calculator -->
+            <article class="card calc-card" data-calc-panel="marks">
+              <div class="calc-card-header">
+                <h2 class="section-title">Marks Time Calculator</h2>
+                <p class="calc-desc">Allocate exam time per mark with full decimal precision.</p>
+              </div>
+              <form id="form-calc-marks" class="calc-form" novalidate>
+                <div class="form-group">
+                  <label for="calc-m-total" class="form-label">Total Marks (Decimals Supported)</label>
+                  <input type="number" id="calc-m-total" class="form-input tabular-nums" min="0.1" max="100000" step="any" value="100" inputmode="decimal" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="calc-m-hours" class="form-label">Exam Hours</label>
+                    <input type="number" id="calc-m-hours" class="form-input tabular-nums" min="0" max="72" step="1" value="3" inputmode="numeric" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-m-minutes" class="form-label">Exam Minutes</label>
+                    <input type="number" id="calc-m-minutes" class="form-input tabular-nums" min="0" max="59" step="1" value="0" inputmode="numeric" required />
+                  </div>
+                </div>
+                <p class="form-error" id="err-calc-marks" role="alert"></p>
+                <button type="submit" class="btn btn-primary btn-block">Calculate Time Per Mark</button>
+              </form>
+
+              <div class="calc-result-box" id="res-calc-marks" aria-live="polite">
+                <div class="result-primary-row">
+                  <span class="result-label">Time Per Mark</span>
+                  <strong class="result-value tabular-nums" id="out-m-time">1.80 min</strong>
+                </div>
+                <div class="result-meta-row tabular-nums" id="out-m-meta">
+                  1 min 48.0 sec per mark · 5 marks = 9.00 min · 10 marks = 18.00 min
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 3: LIVE EXAM TIMER -->
+        <section id="view-timer" class="app-view" aria-labelledby="heading-timer">
+          <div class="view-intro">
+            <h1 id="heading-timer" class="page-title">Live Exam Timer</h1>
+            <p class="page-subtitle">Real-time remaining &amp; elapsed tracker with 15, 10, and 5 minute alerts.</p>
+          </div>
+
+          <div class="timer-layout">
+            <!-- Timer Dial & Progress Card -->
+            <article class="card timer-stage-card" id="timer-stage-card">
+              <!-- Warning Banner (hidden unless 15m/10m/5m/completed) -->
+              <div class="timer-warning-banner is-hidden" id="timer-warning-banner" role="status" aria-live="assertive">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                  <path d="M12 9v4M12 17h.01" />
+                </svg>
+                <div class="timer-warning-copy">
+                  <strong id="timer-warning-title">Warning</strong>
+                  <span id="timer-warning-detail">Time remaining notice</span>
+                </div>
+              </div>
+
+              <div class="timer-ring-container">
+                <svg class="timer-ring-svg" viewBox="0 0 220 220" aria-hidden="true">
+                  <circle class="timer-ring-track" cx="110" cy="110" r="96"></circle>
+                  <circle class="timer-ring-progress" id="timer-ring-progress" cx="110" cy="110" r="96"></circle>
+                </svg>
+                <div class="timer-ring-center">
+                  <span class="timer-state-text" id="timer-state-text">Ready</span>
+                  <div class="timer-main-digits tabular-nums" id="timer-remaining-display">03:00:00</div>
+                  <span class="timer-sub-digits tabular-nums" id="timer-finish-estimate">Duration 3h 00m</span>
+                </div>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="timer-progress-block">
+                <div class="timer-progress-labels">
+                  <span class="tabular-nums">Elapsed: <strong id="timer-elapsed-display">00:00:00</strong></span>
+                  <span class="tabular-nums" id="timer-percent-display">0%</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" id="timer-progress-bar" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Warning Threshold Milestones -->
+              <div class="milestone-row" aria-label="Warning checkpoints">
+                <div class="milestone-item" id="milestone-15">
+                  <span class="milestone-dot"></span>
+                  <span>15 min alert</span>
+                </div>
+                <div class="milestone-item" id="milestone-10">
+                  <span class="milestone-dot"></span>
+                  <span>10 min alert</span>
+                </div>
+                <div class="milestone-item" id="milestone-5">
+                  <span class="milestone-dot"></span>
+                  <span>5 min alert</span>
+                </div>
+              </div>
+
+              <!-- Primary Controls -->
+              <div class="timer-controls">
+                <button type="button" class="btn btn-primary btn-lg" id="btn-timer-start-pause">Start</button>
+                <button type="button" class="btn btn-secondary btn-lg" id="btn-timer-reset">Reset</button>
+              </div>
+            </article>
+
+            <!-- Timer Setup & Presets Card -->
+            <article class="card timer-setup-card">
+              <h2 class="section-title">Timer Duration Setup</h2>
+              <p class="calc-desc">Set custom hours and minutes or load an upcoming scheduled exam.</p>
+
+              <div class="preset-chips" role="group" aria-label="Quick duration presets">
+                <button type="button" class="preset-btn" data-timer-preset="30">30 min</button>
+                <button type="button" class="preset-btn" data-timer-preset="60">1 hr</button>
+                <button type="button" class="preset-btn" data-timer-preset="90">1h 30m</button>
+                <button type="button" class="preset-btn" data-timer-preset="120">2 hr</button>
+                <button type="button" class="preset-btn" data-timer-preset="180">3 hr</button>
+              </div>
+
+              <form id="form-timer-setup" class="calc-form" novalidate>
+                <div class="form-group">
+                  <label for="timer-session-name" class="form-label">Session Label (Optional)</label>
+                  <input type="text" id="timer-session-name" class="form-input" placeholder="e.g., Physics Paper 1" maxlength="80" />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="timer-input-hours" class="form-label">Hours</label>
+                    <input type="number" id="timer-input-hours" class="form-input tabular-nums" min="0" max="24" step="1" value="3" inputmode="numeric" />
+                  </div>
+                  <div class="form-group">
+                    <label for="timer-input-minutes" class="form-label">Minutes</label>
+                    <input type="number" id="timer-input-minutes" class="form-input tabular-nums" min="0" max="59" step="1" value="0" inputmode="numeric" />
+                  </div>
+                </div>
+                <p class="form-error" id="err-timer-setup" role="alert"></p>
+                <button type="submit" class="btn btn-secondary btn-block">Apply Duration</button>
+              </form>
+
+              <div class="form-group timer-load-exam-wrap">
+                <label for="timer-load-exam" class="form-label">Or Load From Saved Exams</label>
+                <select id="timer-load-exam" class="form-input">
+                  <option value="">Select a scheduled exam...</option>
+                </select>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- VIEW 4: MULTIPLE EXAM SCHEDULES & HISTORY -->
+        <section id="view-exams" class="app-view" aria-labelledby="heading-exams">
+          <div class="view-intro-row">
+            <div>
+              <h1 id="heading-exams" class="page-title">Exams &amp; History</h1>
+              <p class="page-subtitle">Manage unlimited schedules, reminders, and past records.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="btn-exams-add">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>New Exam</span>
+            </button>
+          </div>
+
+          <!-- Reminder Permission & Limitation Banner -->
+          <article class="card reminder-info-card" id="reminder-status-card">
+            <div class="reminder-card-row">
+              <div class="reminder-copy">
+                <h2 class="section-title-sm">Exam Reminders &amp; Notifications</h2>
+                <p class="reminder-status-text" id="notification-permission-status">Checking browser notification support...</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-request-notifications">Enable Alerts</button>
+            </div>
+            <p class="reminder-limitation-note">
+              Note: Browser and WebView notifications trigger only while this app is open or active in memory. When completely closed, background alarms require native Android system scheduling.
+            </p>
+          </article>
+
+          <!-- Filter & Sort Bar -->
+          <div class="exams-toolbar">
+            <div class="segmented-control" role="tablist" aria-label="Exam list filter">
+              <button type="button" class="segmented-btn is-active" role="tab" aria-selected="true" data-exam-filter="upcoming">Upcoming</button>
+              <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-exam-filter="history">History</button>
+              <button type="button" class="segmented-btn" role="tab" aria-selected="false" data-exam-filter="all">All</button>
+            </div>
+
+            <div class="sort-wrap">
+              <label for="exam-sort-order" class="sr-only">Sort exams by date</label>
+              <select id="exam-sort-order" class="form-input form-input-sm">
+                <option value="asc">Date: Earliest First</option>
+                <option value="desc">Date: Latest First</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Exam List Container -->
+          <div id="exams-main-list" class="exam-cards-grid"></div>
+        </section>
+
+        <!-- VIEW 5: SETTINGS -->
+        <section id="view-settings" class="app-view" aria-labelledby="heading-settings">
+          <div class="view-intro">
+            <h1 id="heading-settings" class="page-title">Settings</h1>
+            <p class="page-subtitle">Appearance, clock preferences, offline backup, and app information.</p>
+          </div>
+
+          <div class="settings-grid">
+            <!-- Display & Time Settings -->
+            <article class="card settings-card">
+              <h2 class="section-title">Display &amp; Clock</h2>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <strong>Theme Mode</strong>
+                  <span>Switch between crisp Light Mode and Deep Navy Dark Mode</span>
+                </div>
+                <div class="segmented-control segmented-compact" role="group" aria-label="Theme mode">
+                  <button type="button" class="segmented-btn" id="btn-theme-light" data-theme-choice="light">Light</button>
+                  <button type="button" class="segmented-btn" id="btn-theme-dark" data-theme-choice="dark">Dark</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <strong>Clock Format</strong>
+                  <span>Used across countdowns, calculators, and exam history</span>
+                </div>
+                <div class="segmented-control segmented-compact" role="group" aria-label="Clock format">
+                  <button type="button" class="segmented-btn" id="btn-clock-12" data-clock-choice="12">12-Hour</button>
+                  <button type="button" class="segmented-btn" id="btn-clock-24" data-clock-choice="24">24-Hour</button>
+                </div>
+              </div>
+
+              <div class="setting-row">
+                <div class="setting-info">
+                  <strong>Timer Warning Sound</strong>
+                  <span>Offline chime at 15m, 10m, 5m, and completion</span>
+                </div>
+                <button type="button" class="toggle-switch" id="btn-toggle-sound" role="switch" aria-checked="true">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="setting-row setting-row-static">
+                <div class="setting-info">
+                  <strong>Detected Device Timezone</strong>
+                  <span id="settings-timezone-detail" class="tabular-nums">Detecting...</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Data, Export & Legal -->
+            <article class="card settings-card">
+              <h2 class="section-title">Data &amp; Information</h2>
+
+              <div class="settings-action-list">
+                <button type="button" class="settings-action-row" id="btn-download-zip">
+                  <div class="setting-info">
+                    <strong>Download Project as ZIP</strong>
+                    <span>Generate an offline ZIP package (HTML, CSS, JS &amp; assets)</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                </button>
+
+                <button type="button" class="settings-action-row" id="btn-open-about">
+                  <div class="setting-info">
+                    <strong>About Exam Time Calculator</strong>
+                    <span>Version 1.0.0 · Offline Web &amp; Android WebView Edition</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="settings-action-row" id="btn-open-privacy">
+                  <div class="setting-info">
+                    <strong>Privacy Information</strong>
+                    <span>100% local storage · Zero tracking or network calls</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+
+                <button type="button" class="settings-action-row settings-action-danger" id="btn-clear-all-data">
+                  <div class="setting-info">
+                    <strong>Clear All Saved Data</strong>
+                    <span>Permanently erase all exams, history, and timer state</span>
+                  </div>
+                  <svg class="chevron-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- Fixed Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <div class="bottom-nav-inner">
+          <button type="button" class="nav-tab is-active" data-nav-target="home" aria-current="page">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 1.5M5 3 2 6M22 6l-3-3" />
+            </svg>
+            <span>Home</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-nav-target="calculators">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <path d="M8 6h8M8 10h2M12 10h2M16 10h0M8 14h2M12 14h2M16 14h0M8 18h2M12 18h4" />
+            </svg>
+            <span>Calculate</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-nav-target="timer">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4M12 14l3-3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+            </svg>
+            <span>Timer</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-nav-target="exams">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h4M8 18h.01M12 18h4" />
+            </svg>
+            <span>Exams</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-nav-target="settings">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- MODAL: ADD / EDIT EXAM -->
+    <div id="modal-exam" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-exam-title">
+      <div class="modal-sheet">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="modal-exam-title" class="section-title">Add Exam Schedule</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="modal-exam" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-exam-modal" class="modal-body" novalidate>
+          <input type="hidden" id="exam-edit-id" value="" />
+
+          <div class="form-group">
+            <label for="exam-name-input" class="form-label">Exam Name</label>
+            <input type="text" id="exam-name-input" class="form-input" placeholder="e.g., Mathematics Final Exam" maxlength="100" required />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="exam-date-input" class="form-label">Exam Date</label>
+              <input type="date" id="exam-date-input" class="form-input tabular-nums" required />
+            </div>
+            <div class="form-group">
+              <label for="exam-time-input" class="form-label">Starting Time</label>
+              <input type="time" id="exam-time-input" class="form-input tabular-nums" required />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="exam-dur-hours-input" class="form-label">Duration (Hours)</label>
+              <input type="number" id="exam-dur-hours-input" class="form-input tabular-nums" min="0" max="24" step="1" value="3" inputmode="numeric" required />
+            </div>
+            <div class="form-group">
+              <label for="exam-dur-mins-input" class="form-label">Duration (Minutes)</label>
+              <input type="number" id="exam-dur-mins-input" class="form-input tabular-nums" min="0" max="59" step="1" value="0" inputmode="numeric" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="exam-reminder-select" class="form-label">Reminder Alert</label>
+            <select id="exam-reminder-select" class="form-input">
+              <option value="-1">No reminder</option>
+              <option value="0">At exam start time</option>
+              <option value="15">15 minutes before</option>
+              <option value="30" selected>30 minutes before</option>
+              <option value="60">1 hour before</option>
+              <option value="1440">1 day before</option>
+            </select>
+          </div>
+
+          <div class="exam-finish-preview tabular-nums" id="modal-finish-preview">
+            Finish time preview will appear here.
+          </div>
+
+          <p class="form-error" id="err-exam-modal" role="alert"></p>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-exam">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-save-exam">Save Exam</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: CONFIRMATION (DELETE / CLEAR DATA) -->
+    <div id="modal-confirm" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+      <div class="modal-sheet modal-sheet-compact">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="modal-confirm-title" class="section-title">Confirm Action</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="modal-confirm" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p id="modal-confirm-message" class="confirm-copy">Are you sure?</p>
+          <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" data-close-modal="modal-confirm">Cancel</button>
+            <button type="button" class="btn btn-danger" id="btn-confirm-proceed">Confirm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: ABOUT & PRIVACY INFO -->
+    <div id="modal-info" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-info-title">
+      <div class="modal-sheet">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 id="modal-info-title" class="section-title">Information</h2>
+          <button type="button" class="icon-close-btn" data-close-modal="modal-info" aria-label="Close modal">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="modal-body info-prose" id="modal-info-body"></div>
+        <div class="modal-footer-single">
+          <button type="button" class="btn btn-primary btn-block" data-close-modal="modal-info">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script defer src="./script.js"></script>
+  </body>
+</html>
