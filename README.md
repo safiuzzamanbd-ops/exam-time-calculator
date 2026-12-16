@@ -1,1 +1,1 @@
-# exam-time-calculator
+# exam-t
