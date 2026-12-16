@@ -76,8 +76,12 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD" || { echo "::error::Private key password secret is missing."; exit 1; }
           test -n "$ANDROID_KEY_ALIAS" || { echo "::error::Key alias secret is missing."; exit 1; }
           test -s "$ANDROID_KEYSTORE_FILE" || { echo "::error::Decoded keystore file is missing or empty."; exit 1; }
+          if ! keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_STORE_PASSWORD >/dev/null 2>&1; then
+            echo "::error::Keystore validation failed. The decoded file or KEYSTORE_PASSWORD secret is invalid."
+            exit 1
+          fi
           if ! keytool -list -keystore "$ANDROID_KEYSTORE_FILE" -storepass:env ANDROID_STORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::Keystore validation failed. Check the uploaded keystore, store password, and alias secrets."
+            echo "::error::Keystore password is valid, but KEY_ALIAS does not identify an entry in the decoded keystore."
             exit 1
           fi
           cat > "$RUNNER_TEMP/VerifyReleaseKey.java" <<'JAVA'
