@@ -14,11 +14,22 @@ android {
 
     signingConfigs {
         create("release") {
-            val storeFilePath = System.getenv("ANDROID_KEYSTORE_FILE")
-            if (!storeFilePath.isNullOrBlank()) storeFile = file(storeFilePath)
-            storePassword = System.getenv("ANDROID_STORE_PASSWORD")
-            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            val storeFilePath = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
+                ?.takeIf(String::isNotBlank)
+                ?: error("ANDROID_KEYSTORE_FILE must be set for release signing")
+            storeFile = project.file(storeFilePath).canonicalFile
+
+            storePassword = providers.environmentVariable("ANDROID_STORE_PASSWORD").orNull
+                ?.takeIf(String::isNotBlank)
+                ?: error("ANDROID_STORE_PASSWORD must be set for release signing")
+            keyAlias = providers.environmentVariable("ANDROID_KEY_ALIAS").orNull
+                ?.takeIf(String::isNotBlank)
+                ?: error("ANDROID_KEY_ALIAS must be set for release signing")
+            keyPassword = providers.environmentVariable("ANDROID_KEY_PASSWORD").orNull
+                ?.takeIf(String::isNotBlank)
+                ?: error("ANDROID_KEY_PASSWORD must be set for release signing")
+
+            check(storeFile.isFile) { "Release keystore file does not exist: $storeFile" }
         }
     }
 
@@ -33,3 +44,4 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
