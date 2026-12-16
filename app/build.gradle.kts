@@ -17,7 +17,9 @@ android {
             val storeFilePath = providers.environmentVariable("ANDROID_KEYSTORE_FILE").orNull
                 ?.takeIf(String::isNotBlank)
                 ?: error("ANDROID_KEYSTORE_FILE must be set for release signing")
-            storeFile = project.file(storeFilePath).canonicalFile
+            val releaseStoreFile = project.file(storeFilePath).canonicalFile
+            check(releaseStoreFile.isFile) { "Release keystore file does not exist: $releaseStoreFile" }
+            storeFile = releaseStoreFile
 
             storePassword = providers.environmentVariable("ANDROID_STORE_PASSWORD").orNull
                 ?.takeIf(String::isNotBlank)
@@ -29,7 +31,6 @@ android {
                 ?.takeIf(String::isNotBlank)
                 ?: error("ANDROID_KEY_PASSWORD must be set for release signing")
 
-            check(storeFile.isFile) { "Release keystore file does not exist: $storeFile" }
         }
     }
 
