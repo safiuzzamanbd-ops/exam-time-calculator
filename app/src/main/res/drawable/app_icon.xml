@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="128dp"
+    android:height="128dp"
+    android:viewportWidth="128"
+    android:viewportHeight="128">
+
+    <path
+        android:fillColor="#0B1F44"
+        android:pathData="M28,0 L100,0 A28,28 0,0 1,128 28 L128,100 A28,28 0,0 1,100 128 L28,128 A28,28 0,0 1,0 100 L0,28 A28,28 0,0 1,28 0 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#2563EB"
+        android:strokeAlpha="0.45"
+        android:strokeWidth="2"
+        android:pathData="M30,8 L98,8 A22,22 0,0 1,120 30 L120,98 A22,22 0,0 1,98 120 L30,120 A22,22 0,0 1,8 98 L8,30 A22,22 0,0 1,30 8 Z" />
+    <path
+        android:fillColor="#132D5E"
+        android:strokeColor="#60A5FA"
+        android:strokeWidth="4"
+        android:pathData="M100,68 A36,36 0,1 1,28 68 A36,36 0,1 1,100 68 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M59,20 H69 A3,3 0,0 1,72 23 V25 A3,3 0,0 1,69 28 H59 A3,3 0,0 1,56 25 V23 A3,3 0,0 1,59 20 Z" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#60A5FA"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M64,28 L64,34" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#93C5FD"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M89,35 L95,29" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M64,46 L64,68 L79,77" />
+    <path
+        android:fillColor="#2563EB"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M68.5,68 A4.5,4.5 0,1 1,59.5 68 A4.5,4.5 0,1 1,68.5 68 Z" />
+</vector>
+
